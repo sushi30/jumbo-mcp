@@ -73,6 +73,7 @@ const EXPECTED_TOOLS = [
   "jumbo_remove_shopping_list_items",
   "jumbo_set_shopping_list_item_completed",
   "jumbo_get_basket",
+  "jumbo_add_basket_item",
   "jumbo_get_deposits",
   "jumbo_get_statiegeld_summary",
   "jumbo_get_stamps",
@@ -82,10 +83,10 @@ const EXPECTED_TOOLS = [
 
 // --------------------------------------------------------------------- tools/list
 
-test("tools/list exposes all 20 tools with the expected names", async () => {
+test("tools/list exposes all 21 tools with the expected names", async () => {
   await withServer(async (c) => {
     const { tools } = await c.listTools();
-    assert.equal(tools.length, 20);
+    assert.equal(tools.length, 21);
     assert.deepEqual(tools.map((t: any) => t.name).sort(), [...EXPECTED_TOOLS].sort());
   });
 });
@@ -131,11 +132,26 @@ test("tools/list schemas: required vs optional params and defaults", async () =>
 
 // ------------------------------------------------------------- zod validation gate
 
+test("basket add tool forwards SKU and default quantity", async () => {
+  handler = (body) => {
+    assert.equal(op(body), "AddBasketLines");
+    assert.deepEqual(body.variables, { input: { lines: [{ sku: "SKU1", quantity: 1 }], type: "ECOMMERCE" } });
+    return json({ data: { addBasketLines: { __typename: "Basket", id: "bk1", totalProductCount: 1, lines: [] } } });
+  };
+  await withServer(async (c) => {
+    const result: any = await c.callTool({ name: "jumbo_add_basket_item", arguments: { sku: "SKU1" } });
+    assert.notEqual(result.isError, true);
+    assert.equal(JSON.parse(textOf(result)).id, "bk1");
+  });
+});
+
 test("zod rejects bad input before any HTTP call", async () => {
   const bad: Array<{ name: string; args: any }> = [
     { name: "jumbo_add_shopping_list_items", args: { items: [] } },
     { name: "jumbo_add_shopping_list_items", args: { items: "eieren" } },
     { name: "jumbo_get_deposits", args: {} },
+    { name: "jumbo_add_basket_item", args: { sku: " ", quantity: 1 } },
+    { name: "jumbo_add_basket_item", args: { sku: "SKU", quantity: 0 } },
     { name: "jumbo_get_deposits", args: { order_id: "" } },
     { name: "jumbo_remove_shopping_list_items", args: { item_ids: "abc" } },
     { name: "jumbo_remove_shopping_list_items", args: { item_ids: [] } },

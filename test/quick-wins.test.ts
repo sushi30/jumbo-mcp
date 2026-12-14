@@ -255,6 +255,25 @@ test("dedupe: all terms already present makes no edit call", async () => {
 
 // -------------------------------------------------------------------- basket
 
+test("basket add: sends SKU and quantity to ecommerce mutation and maps result", async () => {
+  installFetch((body) => {
+    assert.equal(op(body), "AddBasketLines");
+    assert.deepEqual(body.variables, { input: { lines: [{ sku: "SKU1", quantity: 2 }], type: "ECOMMERCE" } });
+    return json({ data: { addBasketLines: { __typename: "Basket", id: "bk1", totalProductCount: 2, lines: [{ id: "l1", sku: "SKU1", quantity: 2, details: { title: "Milk" } }] } } });
+  });
+  assert.deepEqual(await new JumboClient().addBasketItem(" SKU1 ", 2), {
+    id: "bk1", total_product_count: 2, lines: [{ id: "l1", sku: "SKU1", quantity: 2, title: "Milk" }],
+  });
+  assert.equal(calls[0].headers?.["apollographql-client-name"], "JUMBO_WEB-basket");
+});
+
+test("basket add: surfaces upstream errors and rejects unexpected responses", async () => {
+  installFetch(() => json({ data: { addBasketLines: { __typename: "BasketError", reason: "UNAVAILABLE", errorMessage: "Unavailable" } } }));
+  await assert.rejects(() => new JumboClient().addBasketItem("SKU1"), (err: any) => err.reason === "UNAVAILABLE");
+  installFetch(() => json({ data: { addBasketLines: {} } }));
+  await assert.rejects(() => new JumboClient().addBasketItem("SKU1"), (err: any) => err.reason === "UNEXPECTED_RESULT");
+});
+
 test("basket: maps lines, promotions, line totals and subtotal; sends no unused variables", async () => {
   installFetch((body) => {
     // Jumbo rejects declared-but-unused variables with GRAPHQL_VALIDATION_FAILED.

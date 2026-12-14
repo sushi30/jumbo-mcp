@@ -1877,6 +1877,38 @@ export class JumboClient {
     return this.editShoppingListItems({ items: [input] });
   }
 
+  /** Add a product to the ecommerce basket; quantities follow Jumbo's rules. */
+  async addBasketItem(sku: string, quantity = 1): Promise<{ id: string | null; total_product_count: number; lines: { id: string | null; sku: string | null; quantity: number; title: string }[] }> {
+    const productSku = sku.trim();
+    if (!productSku || !Number.isFinite(quantity) || quantity <= 0) {
+      throw new Error("A non-empty SKU and a positive quantity are required.");
+    }
+    const q = `
+    mutation AddBasketLines($input: AddBasketLinesInput!) {
+      addBasketLines(input: $input) {
+        __typename
+        ... on Basket {
+          id totalProductCount
+          lines { id sku quantity details { title } }
+        }
+        ... on Error { reason errorMessage friendlyMessage }
+      }
+    }
+    `;
+    const data = await this.executeGraphql<any>(q, {
+      input: { lines: [{ sku: productSku, quantity }], type: "ECOMMERCE" },
+    }, "JUMBO_WEB-basket");
+    const basket = this.unwrapUnion<any>(data?.addBasketLines, ["Basket"], "adding a basket item");
+    return {
+      id: basket.id ?? null,
+      total_product_count: basket.totalProductCount ?? 0,
+      lines: (basket.lines ?? []).map((line: any) => ({
+        id: line.id ?? null, sku: line.sku ?? null,
+        quantity: line.quantity ?? 0, title: line.details?.title ?? "",
+      })),
+    };
+  }
+
   /** Read-only active basket via the GraphQL `ActiveBasket` operation. */
   async getBasket(): Promise<Basket> {
     // NOTE: the app's own document declares `$voucherCodes, $shippingCosts,
