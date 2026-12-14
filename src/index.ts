@@ -518,6 +518,18 @@ export function createServer(customClient?: JumboClient): McpServer {
               }
             });
 
+  server.registerTool("jumbo_add_basket_item", { title: "Add Jumbo Basket Item", description: "Add a product by SKU to the user's real Jumbo ecommerce basket. Quantity defaults to 1. This changes the basket but does not place an order.", annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false }, inputSchema: z.object({
+    sku: z.string().trim().min(1).describe("Product SKU from jumbo_search_products"),
+    quantity: z.number().positive().finite().default(1).describe("Quantity to add (default 1; Jumbo determines valid quantities)"),
+  }) }, async ({ sku, quantity }) => {
+    try {
+      const basket = await client.addBasketItem(sku, quantity);
+      return { content: [{ type: "text", text: JSON.stringify(basket, null, 2) }] };
+    } catch (error: any) {
+      return toolError(error);
+    }
+  });
+
   // Tool: Get Basket (read-only)
   server.registerTool("jumbo_get_basket", { title: "Get Jumbo Basket", description: "Read-only view of the current Jumbo basket: lines with quantity, unit price, line total, promotions applied, and the basket subtotal. " +
               "Uses the GraphQL ActiveBasket operation. No basket writes, no checkout, no order, no payment operations.", annotations: { readOnlyHint: true }, inputSchema: z.object({}) }, async () => {

@@ -205,6 +205,7 @@ family Auth0 has already invalidated.
 | `jumbo_get_product_recommendations` | Recommendations, alternatives, cross-sells, or weekly promotions. | `sku`, `query`, `promotions_only` (`false`) |
 | `jumbo_get_promo_digest` | What's on offer among the things you actually buy (read-only). | `days` (`90`), `min_times` (`2`), `limit` (`25`), `category` |
 | `jumbo_get_basket` | Current basket: lines, quantities, unit prices, promotions, subtotal. | None |
+| `jumbo_add_basket_item` | **Write.** Add a product by SKU to the ecommerce basket. | `sku` (required), `quantity` (`1`) |
 | `jumbo_get_deposits` | Statiegeld for one order: catalogue plus deposits returned. | `order_id` (required) |
 | `jumbo_get_statiegeld_summary` | Statiegeld totals: returned, charged, and net balance across receipts in a date range or year. | `year`, `start_date`, `end_date`, `max_receipts` (`50`) |
 | `jumbo_get_stamps` | Digital stamps, active saving (spaar) campaigns, buying-stamps balance. | None |
@@ -277,7 +278,7 @@ make the assistant re-add an item you just added.
 ## Notes
 
 - **Prices:** Catalog, basket, deposit, and promo-digest tools return prices as **integer cents** (e.g. `139` = €1.39). Receipt tools (`jumbo_get_receipt_details`, `jumbo_search_receipts`) return prices parsed from the receipt document as **decimal euros** (e.g. `2.19` = €2.19).
-- The shopping-list tools are the only writes. Basket, deposits, stamps and promotion tools are read-only.
+- Shopping-list tools and `jumbo_add_basket_item` write to your account. Deposits, stamps and promotion tools are read-only.
 - When Jumbo rejects a call, the tool returns an error payload with Jumbo's own `reason` and `errorMessage` rather than a generic message.
 
 ---
