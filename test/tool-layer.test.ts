@@ -74,6 +74,7 @@ const EXPECTED_TOOLS = [
   "jumbo_set_shopping_list_item_completed",
   "jumbo_get_basket",
   "jumbo_add_basket_item",
+  "jumbo_list_orders",
   "jumbo_get_deposits",
   "jumbo_get_statiegeld_summary",
   "jumbo_get_stamps",
@@ -83,10 +84,10 @@ const EXPECTED_TOOLS = [
 
 // --------------------------------------------------------------------- tools/list
 
-test("tools/list exposes all 21 tools with the expected names", async () => {
+test("tools/list exposes all 22 tools with the expected names", async () => {
   await withServer(async (c) => {
     const { tools } = await c.listTools();
-    assert.equal(tools.length, 21);
+    assert.equal(tools.length, 22);
     assert.deepEqual(tools.map((t: any) => t.name).sort(), [...EXPECTED_TOOLS].sort());
   });
 });

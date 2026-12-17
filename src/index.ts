@@ -530,6 +530,16 @@ export function createServer(customClient?: JumboClient): McpServer {
     }
   });
 
+  server.registerTool("jumbo_list_orders", { title: "List Jumbo Orders", description: "Read placed online orders, including delivery or pickup windows, status, itemized products and totals. Results are fetched live, ordered by delivery date. Use offset and limit to page through orders.", annotations: { readOnlyHint: true }, inputSchema: z.object({
+    offset: z.number().int().min(0).default(0).describe("Number of orders to skip"),
+    limit: z.number().int().min(1).max(30).default(10).describe("Maximum orders to return (1–30)"),
+  }) }, async ({ offset, limit }) => {
+    try {
+      const orders = await client.listOrders(offset, limit);
+      return { content: [{ type: "text", text: JSON.stringify(orders, null, 2) }] };
+    } catch (error: any) { return toolError(error); }
+  });
+
   // Tool: Get Basket (read-only)
   server.registerTool("jumbo_get_basket", { title: "Get Jumbo Basket", description: "Read-only view of the current Jumbo basket: lines with quantity, unit price, line total, promotions applied, and the basket subtotal. " +
               "Uses the GraphQL ActiveBasket operation. No basket writes, no checkout, no order, no payment operations.", annotations: { readOnlyHint: true }, inputSchema: z.object({}) }, async () => {
