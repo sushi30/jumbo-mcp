@@ -204,6 +204,7 @@ family Auth0 has already invalidated.
 | `jumbo_search_products` | Search the catalog: prices, promotions, unit prices, links, SKUs. | `query` (required), `sort`, `limit` (`20`, max `200`) |
 | `jumbo_get_product_recommendations` | Recommendations, alternatives, cross-sells, or weekly promotions. | `sku`, `query`, `promotions_only` (`false`) |
 | `jumbo_get_promo_digest` | What's on offer among the things you actually buy (read-only). | `days` (`90`), `min_times` (`2`), `limit` (`25`), `category` |
+| `jumbo_list_orders` | Placed online orders with delivery/pickup window, status, items and totals, fetched live. | `offset` (`0`), `limit` (`10`, max `30`) |
 | `jumbo_get_basket` | Current basket: lines, quantities, unit prices, promotions, subtotal. | None |
 | `jumbo_add_basket_item` | **Write.** Add a product by SKU to the ecommerce basket. | `sku` (required), `quantity` (`1`) |
 | `jumbo_get_deposits` | Statiegeld for one order: catalogue plus deposits returned. | `order_id` (required) |
@@ -239,7 +240,7 @@ card number), which is why it never leaves process memory.
 
 ### What is never cached
 
-Your profile, the receipt **overview** list, your shopping list, the basket,
+Your profile, the receipt **overview** list, orders, your shopping list, the basket,
 your Extra's balance and your stamps are **always fetched live**, never served
 from the cache. Those carry live personal state, and a stale read there would
 make the assistant re-add an item you just added.
@@ -278,6 +279,7 @@ make the assistant re-add an item you just added.
 ## Notes
 
 - **Prices:** Catalog, basket, deposit, and promo-digest tools return prices as **integer cents** (e.g. `139` = €1.39). Receipt tools (`jumbo_get_receipt_details`, `jumbo_search_receipts`) return prices parsed from the receipt document as **decimal euros** (e.g. `2.19` = €2.19).
+- Order amounts are returned as Jumbo money objects (`amount` and `currency`); delivery windows and statuses are returned as supplied by Jumbo. Each page requires an overview request and one detail request per order.
 - Shopping-list tools and `jumbo_add_basket_item` write to your account. Deposits, stamps and promotion tools are read-only.
 - When Jumbo rejects a call, the tool returns an error payload with Jumbo's own `reason` and `errorMessage` rather than a generic message.
 

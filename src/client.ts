@@ -694,6 +694,72 @@ export class JumboClient {
     };
   }
 
+  /** Fetch placed online orders and their itemized details; always live. */
+  async listOrders(offset = 0, limit = 10) {
+    const overviewQuery = `
+      query OrdersPageOrders($input: OrdersInput!) {
+        orders(input: $input) {
+          totalCount
+          orders {
+            orderId deliveryDate slotStartTime slotEndTime cutoffTime
+            fulfilmentType status branchName
+            totalToPayMoneyType { amount currency }
+          }
+        }
+      }`;
+    const data = await this.executeGraphql<any>(overviewQuery, {
+      input: { offset, limit, direction: "DESC", sortBy: "deliveryDate" },
+    }, "JUMBO_WEB-orders");
+    if (!data?.orders || !Array.isArray(data.orders.orders)) {
+      throw new Error("Jumbo returned an unexpected orders overview");
+    }
+    const detailQuery = `
+      query OrderPagesOrder($orderId: Float!, $mergeItemsWithSameSkuAndPrice: Boolean! = true) {
+        order(orderId: $orderId, options: {mergeItemsWithSameSkuAndPrice: $mergeItemsWithSameSkuAndPrice}) {
+          orderId deliveryDate fulfilmentType
+          fulfilmentData { startTime endTime }
+          progress { status cutoffTime }
+          items {
+            lineNumber sku quantity orderedQuantity pickedQuantity unit
+            linePriceExDiscount { amount currency }
+            linePriceIncDiscount { amount currency }
+            pricePerUnit { price { amount currency } unit }
+            details { sku title subtitle }
+          }
+          totals {
+            totalToPay { amount currency } itemSubtotal { amount currency }
+            itemDiscounts { amount currency } orderDiscounts { amount currency }
+            shippingCosts { amount currency } shippingDiscounts { amount currency }
+            totalTax { amount currency }
+          }
+        }
+      }`;
+    const orders = [];
+    for (const summary of data.orders.orders) {
+      const orderId = Number(summary.orderId);
+      if (!Number.isSafeInteger(orderId) || orderId <= 0) {
+        throw new Error("Jumbo returned an invalid order ID");
+      }
+      const detail = await this.executeGraphql<any>(detailQuery, { orderId }, "JUMBO_WEB-orders");
+      if (!detail?.order) throw new Error(`Jumbo order ${orderId} details not found`);
+      const order = detail.order;
+      orders.push({
+        order_id: summary.orderId,
+        delivery_date: order.deliveryDate ?? summary.deliveryDate ?? null,
+        slot_start: order.fulfilmentData?.startTime ?? summary.slotStartTime ?? null,
+        slot_end: order.fulfilmentData?.endTime ?? summary.slotEndTime ?? null,
+        status: order.progress?.status ?? summary.status ?? null,
+        cutoff_time: order.progress?.cutoffTime ?? summary.cutoffTime ?? null,
+        fulfilment_type: order.fulfilmentType ?? summary.fulfilmentType ?? null,
+        branch_name: summary.branchName ?? null,
+        items: order.items ?? [],
+        totals: order.totals ?? null,
+        total_to_pay: order.totals?.totalToPay ?? summary.totalToPayMoneyType ?? null,
+      });
+    }
+    return { offset, limit, total_count: data.orders.totalCount ?? null, orders };
+  }
+
   async listReceipts(
     page: number = 0,
     pageSize: number = 10
