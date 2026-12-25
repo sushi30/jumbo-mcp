@@ -65,6 +65,8 @@ const EXPECTED_TOOLS = [
   "jumbo_search_receipts",
   "jumbo_get_balance",
   "jumbo_get_shopping_list",
+  "jumbo_list_product_lists",
+  "jumbo_get_product_list",
   "jumbo_search_stores",
   "jumbo_get_product_recommendations",
   "jumbo_search_products",
@@ -84,10 +86,10 @@ const EXPECTED_TOOLS = [
 
 // --------------------------------------------------------------------- tools/list
 
-test("tools/list exposes all 22 tools with the expected names", async () => {
+test("tools/list exposes all 24 tools with the expected names", async () => {
   await withServer(async (c) => {
     const { tools } = await c.listTools();
-    assert.equal(tools.length, 22);
+    assert.equal(tools.length, 24);
     assert.deepEqual(tools.map((t: any) => t.name).sort(), [...EXPECTED_TOOLS].sort());
   });
 });
@@ -324,5 +326,52 @@ test("a successful tool call flows through the real handler (add + basket)", asy
     const b = JSON.parse(textOf(basket));
     assert.equal(b.subtotal, 139);
     assert.equal(b.lines[0].title, "Melk");
+  });
+});
+
+test("product list tools page through favorite and saved lists and their items", async () => {
+  handler = (body) => {
+    if (op(body) === "GetCustomerProductLists") {
+      assert.match(body.query, /type: CUSTOMER/);
+      assert.deepEqual(body.variables, { pagination: { offset: 2, limit: 3 } });
+      return json({ data: { productLists: { total: 6, items: [{ id: "list-1", title: "Weekly", type: "CUSTOMER", productsCount: 4 }] } } });
+    }
+    assert.equal(op(body), "GetProductList");
+    assert.equal(body.variables.listId, "list-1");
+    assert.deepEqual(body.variables.pagination, { offset: 1, limit: 2 });
+    assert.ok(!Number.isNaN(Date.parse(body.variables.referenceDate)));
+    return json({ data: { productListV2: { id: "list-1", productsCount: 4, items: [{ sku: "SKU1", quantity: { amount: 1, unit: "piece" }, product: { title: "Milk" } }] } } });
+  };
+  await withServer(async (c) => {
+    const lists = await c.callTool({ name: "jumbo_list_product_lists", arguments: { type: "CUSTOMER", offset: 2, limit: 3 } });
+    assert.equal(JSON.parse(textOf(lists)).lists[0].id, "list-1");
+    const detail = await c.callTool({ name: "jumbo_get_product_list", arguments: { list_id: "list-1", offset: 1, limit: 2 } });
+    assert.equal(JSON.parse(textOf(detail)).items[0].product.title, "Milk");
+  });
+});
+
+test("product list tools use favorite defaults and surface missing or failed upstream data", async () => {
+  await withServer(async (c) => {
+    handler = (body) => {
+      assert.match(body.query, /type: FAVORITE/);
+      assert.deepEqual(body.variables, { pagination: { offset: 0, limit: 25 } });
+      return json({ data: { productLists: { total: 0, items: [] } } });
+    };
+    const empty = await c.callTool({ name: "jumbo_list_product_lists", arguments: {} });
+    assert.deepEqual(JSON.parse(textOf(empty)).lists, []);
+    handler = () => json({ data: { productListV2: null } });
+    const missing = await c.callTool({ name: "jumbo_get_product_list", arguments: { list_id: "missing" } });
+    assert.equal(missing.isError, true);
+    assert.match(textOf(missing), /not found or inaccessible/);
+    handler = () => json({ data: {} });
+    const malformed = await c.callTool({ name: "jumbo_list_product_lists", arguments: {} });
+    assert.equal(malformed.isError, true);
+    handler = () => json({ errors: [{ message: "upstream failed" }] });
+    const failed = await c.callTool({ name: "jumbo_get_product_list", arguments: { list_id: "a" } });
+    assert.equal(failed.isError, true);
+    calls = [];
+    const invalid = await c.callTool({ name: "jumbo_get_product_list", arguments: { list_id: " ", limit: 0 } });
+    assert.equal(invalid.isError, true);
+    assert.equal(calls.length, 0);
   });
 });

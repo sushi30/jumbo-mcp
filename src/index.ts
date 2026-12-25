@@ -313,6 +313,28 @@ export function createServer(customClient?: JumboClient): McpServer {
               }
             });
 
+  server.registerTool("jumbo_list_product_lists", { title: "List Jumbo Saved Product Lists", description: "Read favorite or saved customer product lists. Use the returned id with jumbo_get_product_list; page using offset and limit.", annotations: { readOnlyHint: true }, inputSchema: z.object({
+    type: z.enum(["FAVORITE", "CUSTOMER"]).default("FAVORITE").describe("FAVORITE for favorite lists, CUSTOMER for saved customer lists"),
+    offset: z.number().int().min(0).default(0),
+    limit: z.number().int().min(1).max(100).default(25),
+  }) }, async ({ type, offset, limit }) => {
+    try {
+      const lists = await client.listProductLists(type, offset, limit);
+      return { content: [{ type: "text", text: JSON.stringify(lists, null, 2) }] };
+    } catch (error: any) { return toolError(error); }
+  });
+
+  server.registerTool("jumbo_get_product_list", { title: "Get Jumbo Saved Product List", description: "Read a page of products in a favorite or saved product list. Use productsCount, offset and limit to page through it.", annotations: { readOnlyHint: true }, inputSchema: z.object({
+    list_id: z.string().trim().min(1).describe("List id from jumbo_list_product_lists"),
+    offset: z.number().int().min(0).default(0),
+    limit: z.number().int().min(1).max(100).default(25),
+  }) }, async ({ list_id, offset, limit }) => {
+    try {
+      const list = await client.getProductList(list_id, offset, limit);
+      return { content: [{ type: "text", text: JSON.stringify(list, null, 2) }] };
+    } catch (error: any) { return toolError(error); }
+  });
+
   // Tool: Search Stores
   server.registerTool("jumbo_search_stores", { title: "Search Jumbo Stores", description: "Search nearby Jumbo supermarket stores by city name, address, or geographic coordinates (latitude, longitude). Returns address, distance, opening hours, and facilities.", annotations: { readOnlyHint: true }, inputSchema: z.object({
               query: z

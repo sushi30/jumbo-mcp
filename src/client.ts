@@ -1059,6 +1059,48 @@ export class JumboClient {
     }));
   }
 
+  /** Read live saved customer or favorite product lists. Jumbo's list API is unofficial. */
+  async listProductLists(type: "CUSTOMER" | "FAVORITE", offset = 0, limit = 25) {
+    if (type !== "CUSTOMER" && type !== "FAVORITE") throw new Error("Invalid product list type.");
+    const q = `
+    query GetCustomerProductLists($pagination: PaginationInput) {
+      productLists(query: {type: ${type}}, pagination: $pagination) {
+        total
+        items { id title type productsCount description }
+      }
+    }`;
+    const data = await this.executeGraphql<any>(q, { pagination: { offset, limit } }, "JUMBO_WEB-list");
+    const result = data?.productLists;
+    if (!result || !Array.isArray(result.items) || typeof result.total !== "number") {
+      throw new Error("Unexpected response while reading Jumbo product lists.");
+    }
+    return { type, offset, limit, total: result.total, lists: result.items };
+  }
+
+  /** Read a page of products from one saved or favorite product list. */
+  async getProductList(listId: string, offset = 0, limit = 25) {
+    const q = `
+    query GetProductList($listId: ID!, $pagination: PaginationInput, $referenceDate: String!) {
+      productListV2(id: $listId) {
+        id type title description productsCount
+        items(pagination: $pagination) {
+          id sku orderIndex quantity { amount unit }
+          product { sku title subtitle: packSizeDisplay brand image link
+            availability { isAvailable label }
+            price(referenceDate: $referenceDate) { price promoPrice }
+          }
+        }
+      }
+    }`;
+    const data = await this.executeGraphql<any>(q, { listId, pagination: { offset, limit }, referenceDate: new Date().toISOString() }, "JUMBO_WEB-list");
+    const list = data?.productListV2;
+    if (list === null) throw new Error("Jumbo product list not found or inaccessible.");
+    if (!list || !Array.isArray(list.items) || typeof list.productsCount !== "number") {
+      throw new Error("Unexpected response while reading Jumbo product list.");
+    }
+    return { ...list, offset, limit };
+  }
+
   async getShoppingList(): Promise<ShoppingList> {
     const q = `
     query GetShoppingList {

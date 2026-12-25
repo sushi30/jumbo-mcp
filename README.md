@@ -187,6 +187,8 @@ family Auth0 has already invalidated.
 
 ## Tools
 
+Favorite and saved product lists are separate from the active shopping list. Use `jumbo_list_product_lists` for each list type, then `jumbo_get_product_list` with an ID; compare the returned counts with the offset and page size to fetch subsequent pages. These reads use Jumbo’s unofficial API and require authentication.
+
 | Tool | Description | Parameters |
 | :--- | :--- | :--- |
 | `jumbo_login` | Verify the connection and return the loyalty identity and points balance. | None |
@@ -195,6 +197,8 @@ family Auth0 has already invalidated.
 | `jumbo_get_receipt_details` | Full itemized lines, unit prices, discounts, total, payment method, VAT. | `transaction_id` (required) |
 | `jumbo_search_receipts` | Find items bought across recent receipts by keyword (e.g. `'havermelk'`). | `query` (required), `max_receipts` (`10`) |
 | `jumbo_get_balance` | Live Extra's loyalty points balance. | None |
+| `jumbo_list_product_lists` | List favorite or saved customer product lists, with IDs and totals. | `type` (`FAVORITE` or `CUSTOMER`, default `FAVORITE`), `offset` (`0`), `limit` (`25`, max `100`) |
+| `jumbo_get_product_list` | Read a page of products in a favorite or saved list. | `list_id` (required), `offset` (`0`), `limit` (`25`, max `100`) |
 | `jumbo_get_shopping_list` | The shopping list: `isActive` plus every item. | None |
 | `jumbo_add_shopping_list_items` | **Write.** Add free-text items (e.g. `['eieren']`); activates the list if needed. | `items` (required), `ensure_active` (`true`), `dedupe` (`true`) |
 | `jumbo_remove_shopping_list_items` | **Write.** Remove items by id. | `item_ids` (required) |
