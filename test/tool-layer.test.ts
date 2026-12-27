@@ -301,7 +301,7 @@ test("a successful tool call flows through the real handler (add + basket)", asy
                     details: { title: "Melk", price: { price: 139, promoPrice: null }, promotions: [] },
                   },
                 ],
-                calculation: { totals: { itemSubtotal: { amount: 139, currency: "EUR" }, totalToPay: { amount: 139, currency: "EUR" } } },
+                calculation: { totals: { itemSubtotal: { amount: "1.39", currency: "EUR" }, totalToPay: { amount: "1.39", currency: "EUR" } } },
               },
             },
           },

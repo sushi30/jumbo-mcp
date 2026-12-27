@@ -12,6 +12,7 @@ import {
   JumboClient,
   JumboShoppingListError,
 } from "./client.js";
+import { basketMoney, depositsMoney, ordersMoney, promoDigestMoney, receiptMoney, receiptSearchMoney, stampsMoney, statiegeldMoney } from "./money.js";
 import { resolveHttpConfigFromEnv, startHttpServer } from "./http.js";
 import {
   decodeJwtPayload,
@@ -224,7 +225,7 @@ export function createServer(customClient?: JumboClient): McpServer {
             });
 
   // Tool: Get Receipt Details
-  server.registerTool("jumbo_get_receipt_details", { title: "Get Jumbo Receipt Details", description: "Get detailed line items, unit prices, discounts, total, amount paid, returned deposit (statiegeld), payment method, and Extra's points for a specific Jumbo receipt.", annotations: { readOnlyHint: true }, inputSchema: z.object({
+  server.registerTool("jumbo_get_receipt_details", { title: "Get Jumbo Receipt Details", description: "Get detailed line items, unit prices, discounts, total, amount paid, returned deposit (statiegeld), payment method, and Extra's points for a specific Jumbo receipt. Numeric monetary values are integer EUR cents (100 cents = EUR 1); formatted text may show euros.", annotations: { readOnlyHint: true }, inputSchema: z.object({
               transaction_id: z
                 .string()
                 .describe("The transactionId of the receipt (from jumbo_list_receipts)"),
@@ -235,7 +236,7 @@ export function createServer(customClient?: JumboClient): McpServer {
                   content: [
                     {
                       type: "text",
-                      text: JSON.stringify(details, null, 2),
+                      text: JSON.stringify(receiptMoney(details), null, 2),
                     },
                   ],
                 };
@@ -248,7 +249,7 @@ export function createServer(customClient?: JumboClient): McpServer {
             });
 
   // Tool: Search Receipts
-  server.registerTool("jumbo_search_receipts", { title: "Search Jumbo Receipts", description: "Search for specific grocery items purchased across recent Jumbo receipts by keyword (e.g. 'havermelk', 'bio ei', 'skyr').", annotations: { readOnlyHint: true }, inputSchema: z.object({
+  server.registerTool("jumbo_search_receipts", { title: "Search Jumbo Receipts", description: "Search for specific grocery items purchased across recent Jumbo receipts by keyword (e.g. 'havermelk', 'bio ei', 'skyr'). Numeric monetary values are integer EUR cents (100 cents = EUR 1); formatted text may show euros.", annotations: { readOnlyHint: true }, inputSchema: z.object({
               query: z.string().describe("Product keyword to search for"),
               max_receipts: z
                 .number()
@@ -264,7 +265,7 @@ export function createServer(customClient?: JumboClient): McpServer {
                   content: [
                     {
                       type: "text",
-                      text: JSON.stringify(results, null, 2),
+                      text: JSON.stringify(receiptSearchMoney(results), null, 2),
                     },
                   ],
                 };
@@ -313,7 +314,7 @@ export function createServer(customClient?: JumboClient): McpServer {
               }
             });
 
-  server.registerTool("jumbo_list_product_lists", { title: "List Jumbo Saved Product Lists", description: "Read favorite or saved customer product lists. Use the returned id with jumbo_get_product_list; page using offset and limit.", annotations: { readOnlyHint: true }, inputSchema: z.object({
+  server.registerTool("jumbo_list_product_lists", { title: "List Jumbo Saved Product Lists", description: "Read favorite or saved customer product lists. Use the returned id with jumbo_get_product_list; page using offset and limit. Numeric monetary values are integer EUR cents (100 cents = EUR 1); formatted text may show euros.", annotations: { readOnlyHint: true }, inputSchema: z.object({
     type: z.enum(["FAVORITE", "CUSTOMER"]).default("FAVORITE").describe("FAVORITE for favorite lists, CUSTOMER for saved customer lists"),
     offset: z.number().int().min(0).default(0),
     limit: z.number().int().min(1).max(100).default(25),
@@ -324,7 +325,7 @@ export function createServer(customClient?: JumboClient): McpServer {
     } catch (error: any) { return toolError(error); }
   });
 
-  server.registerTool("jumbo_get_product_list", { title: "Get Jumbo Saved Product List", description: "Read a page of products in a favorite or saved product list. Use productsCount, offset and limit to page through it.", annotations: { readOnlyHint: true }, inputSchema: z.object({
+  server.registerTool("jumbo_get_product_list", { title: "Get Jumbo Saved Product List", description: "Read a page of products in a favorite or saved product list. Use productsCount, offset and limit to page through it. Numeric monetary values are integer EUR cents (100 cents = EUR 1); formatted text may show euros.", annotations: { readOnlyHint: true }, inputSchema: z.object({
     list_id: z.string().trim().min(1).describe("List id from jumbo_list_product_lists"),
     offset: z.number().int().min(0).default(0),
     limit: z.number().int().min(1).max(100).default(25),
@@ -363,7 +364,7 @@ export function createServer(customClient?: JumboClient): McpServer {
             });
 
   // Tool: Product Recommendations
-  server.registerTool("jumbo_get_product_recommendations", { title: "Get Jumbo Product Recommendations", description: "Get product recommendations, alternatives, and cross-sell suggestions for a product by SKU or search query, or retrieve current weekly promotional recommendations.", annotations: { readOnlyHint: true }, inputSchema: z.object({
+  server.registerTool("jumbo_get_product_recommendations", { title: "Get Jumbo Product Recommendations", description: "Get product recommendations, alternatives, and cross-sell suggestions for a product by SKU or search query, or retrieve current weekly promotional recommendations. Numeric monetary values are integer EUR cents (100 cents = EUR 1); formatted text may show euros.", annotations: { readOnlyHint: true }, inputSchema: z.object({
               sku: z
                 .string()
                 .optional()
@@ -401,7 +402,7 @@ export function createServer(customClient?: JumboClient): McpServer {
             });
 
   // Tool: Search Products
-  server.registerTool("jumbo_search_products", { title: "Search Jumbo Products", description: "Search the entire Jumbo supermarket grocery catalog by keyword. Returns matching products with prices, active discounts, unit prices, web links, and SKUs.", annotations: { readOnlyHint: true }, inputSchema: z.object({
+  server.registerTool("jumbo_search_products", { title: "Search Jumbo Products", description: "Search the entire Jumbo supermarket grocery catalog by keyword. Returns matching products with prices, active discounts, unit prices, web links, and SKUs. Numeric monetary values are integer EUR cents (100 cents = EUR 1); formatted text may show euros.", annotations: { readOnlyHint: true }, inputSchema: z.object({
               query: z
                 .string()
                 .describe("Grocery product keyword to search for (e.g. 'koffie', 'havermelk', 'biologische bananen')"),
@@ -552,22 +553,22 @@ export function createServer(customClient?: JumboClient): McpServer {
     }
   });
 
-  server.registerTool("jumbo_list_orders", { title: "List Jumbo Orders", description: "Read placed online orders, including delivery or pickup windows, status, itemized products and totals. Results are fetched live, ordered by delivery date. Use offset and limit to page through orders.", annotations: { readOnlyHint: true }, inputSchema: z.object({
+  server.registerTool("jumbo_list_orders", { title: "List Jumbo Orders", description: "Read placed online orders, including delivery or pickup windows, status, itemized products and totals. Results are fetched live, ordered by delivery date. Use offset and limit to page through orders. Numeric monetary values are integer EUR cents (100 cents = EUR 1); formatted text may show euros.", annotations: { readOnlyHint: true }, inputSchema: z.object({
     offset: z.number().int().min(0).default(0).describe("Number of orders to skip"),
     limit: z.number().int().min(1).max(30).default(10).describe("Maximum orders to return (1–30)"),
   }) }, async ({ offset, limit }) => {
     try {
       const orders = await client.listOrders(offset, limit);
-      return { content: [{ type: "text", text: JSON.stringify(orders, null, 2) }] };
+      return { content: [{ type: "text", text: JSON.stringify(ordersMoney(orders), null, 2) }] };
     } catch (error: any) { return toolError(error); }
   });
 
   // Tool: Get Basket (read-only)
   server.registerTool("jumbo_get_basket", { title: "Get Jumbo Basket", description: "Read-only view of the current Jumbo basket: lines with quantity, unit price, line total, promotions applied, and the basket subtotal. " +
-              "Uses the GraphQL ActiveBasket operation. No basket writes, no checkout, no order, no payment operations.", annotations: { readOnlyHint: true }, inputSchema: z.object({}) }, async () => {
+              "Uses the GraphQL ActiveBasket operation. No basket writes, no checkout, no order, no payment operations. Numeric monetary values are integer EUR cents (100 cents = EUR 1); formatted text may show euros.", annotations: { readOnlyHint: true }, inputSchema: z.object({}) }, async () => {
               try {
                 const basket = await client.getBasket();
-                return { content: [{ type: "text", text: JSON.stringify(basket, null, 2) }] };
+                return { content: [{ type: "text", text: JSON.stringify(basketMoney(basket), null, 2) }] };
               } catch (error: any) {
                 return toolError(error);
               }
@@ -575,12 +576,12 @@ export function createServer(customClient?: JumboClient): McpServer {
 
   // Tool: Get Deposits (read-only)
   server.registerTool("jumbo_get_deposits", { title: "Get Jumbo Order Deposits", description: "Read statiegeld (deposit) information for one order: the deposit catalogue and the deposits returned on that order, with the returned total. " +
-              "Requires an order_id — Jumbo's returned-deposits query is order-scoped.", annotations: { readOnlyHint: true }, inputSchema: z.object({
+              "Requires an order_id — Jumbo's returned-deposits query is order-scoped. Numeric monetary values are integer EUR cents (100 cents = EUR 1).", annotations: { readOnlyHint: true }, inputSchema: z.object({
               order_id: z.string().min(1).describe("Order id (from the order history / receipts)"),
             }) }, async ({ order_id }) => {
               try {
                 const deposits = await client.getDeposits(order_id);
-                return { content: [{ type: "text", text: JSON.stringify(deposits, null, 2) }] };
+                return { content: [{ type: "text", text: JSON.stringify(depositsMoney(deposits), null, 2) }] };
               } catch (error: any) {
                 return toolError(error);
               }
@@ -591,7 +592,7 @@ export function createServer(customClient?: JumboClient): McpServer {
     title: "Get Jumbo Statiegeld Summary",
     description:
       "Calculate total returned and charged statiegeld (bottle/can deposits) across store receipts in a date range or calendar year (e.g. 2026). " +
-      "Reports total returned, total charged, net deposit balance, and detailed per-receipt breakdown.",
+      "Reports total returned, total charged, net deposit balance, and detailed per-receipt breakdown. Monetary values are integer EUR cents.",
     annotations: { readOnlyHint: true },
     inputSchema: z.object({
       year: z.number().int().optional().describe("Filter by calendar year (e.g. 2026)"),
@@ -614,17 +615,17 @@ export function createServer(customClient?: JumboClient): McpServer {
         endDate: end_date,
         maxReceipts: max_receipts,
       });
-      return { content: [{ type: "text", text: JSON.stringify(summary, null, 2) }] };
+      return { content: [{ type: "text", text: JSON.stringify(statiegeldMoney(summary), null, 2) }] };
     } catch (error: any) {
       return toolError(error);
     }
   });
 
   // Tool: Get Stamps (read-only)
-  server.registerTool("jumbo_get_stamps", { title: "Get Jumbo Stamps", description: "Read the user's digital stamps: per-campaign stamp counts, active saving (spaar) campaigns, and the buying-stamps balance.", annotations: { readOnlyHint: true }, inputSchema: z.object({}) }, async () => {
+  server.registerTool("jumbo_get_stamps", { title: "Get Jumbo Stamps", description: "Read the user's digital stamps: per-campaign stamp counts, active saving (spaar) campaigns, and the buying-stamps balance. Numeric monetary values are integer EUR cents (100 cents = EUR 1).", annotations: { readOnlyHint: true }, inputSchema: z.object({}) }, async () => {
               try {
                 const stamps = await client.getStamps();
-                return { content: [{ type: "text", text: JSON.stringify(stamps, null, 2) }] };
+                return { content: [{ type: "text", text: JSON.stringify(stampsMoney(stamps), null, 2) }] };
               } catch (error: any) {
                 return toolError(error);
               }
@@ -635,7 +636,7 @@ export function createServer(customClient?: JumboClient): McpServer {
               "Mines recent receipts for purchase frequency, resolves each frequent item to a current " +
               "assortment product, and reports the offer price (was/now), discount, promo type, validity " +
               "window and unit price for everything currently promoted. Read-only: no writes, no basket, " +
-              "no checkout, no order or payment operations.", annotations: { readOnlyHint: true }, inputSchema: z.object({
+              "no checkout, no order or payment operations. Numeric monetary values are integer EUR cents (100 cents = EUR 1).", annotations: { readOnlyHint: true }, inputSchema: z.object({
               days: z
                 .number()
                 .int()
@@ -668,7 +669,7 @@ export function createServer(customClient?: JumboClient): McpServer {
                   limit,
                   category,
                 });
-                return { content: [{ type: "text", text: JSON.stringify(digest, null, 2) }] };
+                return { content: [{ type: "text", text: JSON.stringify(promoDigestMoney(digest), null, 2) }] };
               } catch (error: any) {
                 return toolError(error);
               }
