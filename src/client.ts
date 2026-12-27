@@ -2090,7 +2090,7 @@ export class JumboClient {
         quantity: qty,
         unit_price: unit,
         promo_price: promo,
-        line_total: effective !== null ? effective * qty : null,
+        line_total: effective !== null ? Math.round(effective * qty) : null,
         promotions: (d.promotions ?? []).flatMap(
           (p: any) => (p.tags ?? []).map((t: any) => t.text).filter(Boolean)
         ),
