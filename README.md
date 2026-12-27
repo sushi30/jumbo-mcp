@@ -282,7 +282,7 @@ make the assistant re-add an item you just added.
 
 ## Notes
 
-- **Money:** Catalog, product lists, recommendations, basket, orders, receipt details, receipt search, and statiegeld summary return monetary values as **integer EUR cents** (`139` = €1.39). Order money objects retain their `currency` and use cents in `amount`. Human-readable formatted prices and raw receipt text remain in euros. This changes receipt amounts, order money amounts, and basket totals from earlier versions; update consumers accordingly.
+- **Money:** Catalog, product lists, recommendations, basket, orders, order deposits, receipts, receipt search, statiegeld summary, stamps, and promo digest return monetary values as **integer EUR cents** (`139` = €1.39). Order money objects retain their `currency` and use cents in `amount`. Human-readable formatted prices and raw receipt text remain in euros. This changes receipt amounts, order money amounts, basket totals, order deposit amounts, buying-stamp monetary values, and account-offer discounts/minimums from earlier versions; update consumers accordingly.
 - Orders are fetched live; delivery windows and statuses are returned as supplied by Jumbo. Each page requires an overview request and one detail request per order.
 - Shopping-list tools and `jumbo_add_basket_item` write to your account. Deposits, stamps and promotion tools are read-only.
 - When Jumbo rejects a call, the tool returns an error payload with Jumbo's own `reason` and `errorMessage` rather than a generic message.

@@ -12,7 +12,7 @@ import {
   JumboClient,
   JumboShoppingListError,
 } from "./client.js";
-import { basketMoney, ordersMoney, receiptMoney, receiptSearchMoney, statiegeldMoney } from "./money.js";
+import { basketMoney, depositsMoney, ordersMoney, promoDigestMoney, receiptMoney, receiptSearchMoney, stampsMoney, statiegeldMoney } from "./money.js";
 import { resolveHttpConfigFromEnv, startHttpServer } from "./http.js";
 import {
   decodeJwtPayload,
@@ -576,12 +576,12 @@ export function createServer(customClient?: JumboClient): McpServer {
 
   // Tool: Get Deposits (read-only)
   server.registerTool("jumbo_get_deposits", { title: "Get Jumbo Order Deposits", description: "Read statiegeld (deposit) information for one order: the deposit catalogue and the deposits returned on that order, with the returned total. " +
-              "Requires an order_id — Jumbo's returned-deposits query is order-scoped.", annotations: { readOnlyHint: true }, inputSchema: z.object({
+              "Requires an order_id — Jumbo's returned-deposits query is order-scoped. Numeric monetary values are integer EUR cents (100 cents = EUR 1).", annotations: { readOnlyHint: true }, inputSchema: z.object({
               order_id: z.string().min(1).describe("Order id (from the order history / receipts)"),
             }) }, async ({ order_id }) => {
               try {
                 const deposits = await client.getDeposits(order_id);
-                return { content: [{ type: "text", text: JSON.stringify(deposits, null, 2) }] };
+                return { content: [{ type: "text", text: JSON.stringify(depositsMoney(deposits), null, 2) }] };
               } catch (error: any) {
                 return toolError(error);
               }
@@ -622,10 +622,10 @@ export function createServer(customClient?: JumboClient): McpServer {
   });
 
   // Tool: Get Stamps (read-only)
-  server.registerTool("jumbo_get_stamps", { title: "Get Jumbo Stamps", description: "Read the user's digital stamps: per-campaign stamp counts, active saving (spaar) campaigns, and the buying-stamps balance.", annotations: { readOnlyHint: true }, inputSchema: z.object({}) }, async () => {
+  server.registerTool("jumbo_get_stamps", { title: "Get Jumbo Stamps", description: "Read the user's digital stamps: per-campaign stamp counts, active saving (spaar) campaigns, and the buying-stamps balance. Numeric monetary values are integer EUR cents (100 cents = EUR 1).", annotations: { readOnlyHint: true }, inputSchema: z.object({}) }, async () => {
               try {
                 const stamps = await client.getStamps();
-                return { content: [{ type: "text", text: JSON.stringify(stamps, null, 2) }] };
+                return { content: [{ type: "text", text: JSON.stringify(stampsMoney(stamps), null, 2) }] };
               } catch (error: any) {
                 return toolError(error);
               }
@@ -636,7 +636,7 @@ export function createServer(customClient?: JumboClient): McpServer {
               "Mines recent receipts for purchase frequency, resolves each frequent item to a current " +
               "assortment product, and reports the offer price (was/now), discount, promo type, validity " +
               "window and unit price for everything currently promoted. Read-only: no writes, no basket, " +
-              "no checkout, no order or payment operations.", annotations: { readOnlyHint: true }, inputSchema: z.object({
+              "no checkout, no order or payment operations. Numeric monetary values are integer EUR cents (100 cents = EUR 1).", annotations: { readOnlyHint: true }, inputSchema: z.object({
               days: z
                 .number()
                 .int()
@@ -669,7 +669,7 @@ export function createServer(customClient?: JumboClient): McpServer {
                   limit,
                   category,
                 });
-                return { content: [{ type: "text", text: JSON.stringify(digest, null, 2) }] };
+                return { content: [{ type: "text", text: JSON.stringify(promoDigestMoney(digest), null, 2) }] };
               } catch (error: any) {
                 return toolError(error);
               }

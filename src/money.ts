@@ -48,3 +48,36 @@ function orderMoney(value: any): any {
 }
 export function ordersMoney(result: any): any { return orderMoney(result); }
 export function basketMoney(result: any): any { return convertFields(result, ["subtotal", "total_to_pay"]); }
+
+/** Order deposit catalogue, returned deposits and their total. */
+export function depositsMoney(result: any): any {
+  return {
+    ...result,
+    deposits: result.deposits.map((deposit: any) => convertFields(deposit, ["unit_price"])),
+    returned: {
+      ...convertFields(result.returned, ["total"]),
+      items: result.returned.items.map((item: any) => convertFields(item, ["unit_price"])),
+    },
+  };
+}
+
+/** Buying-stamp balance is the only monetary field on the stamps response. */
+export function stampsMoney(result: any): any {
+  return {
+    ...result,
+    buying_stamps:
+      result.buying_stamps == null
+        ? result.buying_stamps
+        : convertFields(result.buying_stamps, ["monetary_value"]),
+  };
+}
+
+/** Account offers carry decimal EUR discounts and minimum-spend thresholds. */
+export function promoDigestMoney(result: any): any {
+  return {
+    ...result,
+    account_offers: result.account_offers.map((offer: any) =>
+      convertFields(offer, ["euros_discount", "minimum_spent"])
+    ),
+  };
+}
