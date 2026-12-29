@@ -1101,6 +1101,36 @@ export class JumboClient {
     return { ...list, offset, limit };
   }
 
+  /** Add a SKU to a saved product list using Jumbo's web client contract. */
+  async addProductListItem(listId: string, sku: string) {
+    const query = `mutation AddProductListItem($listId: String!, $input: AddProductListItemInput!, $sku: String!) {
+      addProductListItem(listId: $listId, input: $input) { id type productsCount containsSKU(sku: $sku) }
+    }`;
+    const data = await this.executeGraphql<any>(query, {
+      listId, sku, input: { product: { id: sku }, quantity: { amount: 1, unit: "pieces" } },
+    }, "JUMBO_WEB-list");
+    const list = data?.addProductListItem;
+    if (!list || list.id !== listId || typeof list.productsCount !== "number" || typeof list.containsSKU !== "boolean") {
+      throw new Error("Unexpected response after adding a product; the change may have succeeded. Read the list before retrying.");
+    }
+    if (!list.containsSKU) throw new Error("Jumbo reports that the product is not on the list after addition.");
+    return list;
+  }
+
+  /** Remove a SKU from a saved product list using Jumbo's web client contract. */
+  async removeProductListItem(listId: string, sku: string) {
+    const query = `mutation DeleteProductListItemBySku($listId: String!, $sku: String!) {
+      deleteProductListItemBySku(listId: $listId, sku: $sku) { id type productsCount containsSKU(sku: $sku) }
+    }`;
+    const data = await this.executeGraphql<any>(query, { listId, sku }, "JUMBO_WEB-list");
+    const list = data?.deleteProductListItemBySku;
+    if (!list || list.id !== listId || typeof list.productsCount !== "number" || typeof list.containsSKU !== "boolean") {
+      throw new Error("Unexpected response after removing a product; the change may have succeeded. Read the list before retrying.");
+    }
+    if (list.containsSKU) throw new Error("Jumbo reports that the product is still on the list after removal.");
+    return list;
+  }
+
   async getShoppingList(): Promise<ShoppingList> {
     const q = `
     query GetShoppingList {

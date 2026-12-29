@@ -199,6 +199,8 @@ Favorite and saved product lists are separate from the active shopping list. Use
 | `jumbo_get_balance` | Live Extra's loyalty points balance. | None |
 | `jumbo_list_product_lists` | List favorite or saved customer product lists, with IDs and totals. | `type` (`FAVORITE` or `CUSTOMER`, default `FAVORITE`), `offset` (`0`), `limit` (`25`, max `100`) |
 | `jumbo_get_product_list` | Read a page of products in a favorite or saved list. | `list_id` (required), `offset` (`0`), `limit` (`25`, max `100`) |
+| `jumbo_add_product_list_item` | **Write.** Add a SKU to a favorite or saved list. | `list_id`, `sku` (required) |
+| `jumbo_remove_product_list_item` | **Write.** Remove a SKU from a favorite or saved list. | `list_id`, `sku` (required) |
 | `jumbo_get_shopping_list` | The shopping list: `isActive` plus every item. | None |
 | `jumbo_add_shopping_list_items` | **Write.** Add free-text items (e.g. `['eieren']`); activates the list if needed. | `items` (required), `ensure_active` (`true`), `dedupe` (`true`) |
 | `jumbo_remove_shopping_list_items` | **Write.** Remove items by id. | `item_ids` (required) |
