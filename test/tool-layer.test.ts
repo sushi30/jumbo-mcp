@@ -67,6 +67,8 @@ const EXPECTED_TOOLS = [
   "jumbo_get_shopping_list",
   "jumbo_list_product_lists",
   "jumbo_get_product_list",
+  "jumbo_add_product_list_item",
+  "jumbo_remove_product_list_item",
   "jumbo_search_stores",
   "jumbo_get_product_recommendations",
   "jumbo_search_products",
@@ -86,10 +88,10 @@ const EXPECTED_TOOLS = [
 
 // --------------------------------------------------------------------- tools/list
 
-test("tools/list exposes all 24 tools with the expected names", async () => {
+test("tools/list exposes all 26 tools with the expected names", async () => {
   await withServer(async (c) => {
     const { tools } = await c.listTools();
-    assert.equal(tools.length, 24);
+    assert.equal(tools.length, 26);
     assert.deepEqual(tools.map((t: any) => t.name).sort(), [...EXPECTED_TOOLS].sort());
   });
 });
@@ -371,6 +373,38 @@ test("product list tools use favorite defaults and surface missing or failed ups
     assert.equal(failed.isError, true);
     calls = [];
     const invalid = await c.callTool({ name: "jumbo_get_product_list", arguments: { list_id: " ", limit: 0 } });
+    assert.equal(invalid.isError, true);
+    assert.equal(calls.length, 0);
+  });
+});
+
+
+test("saved product list mutations use Jumbo's SKU contract and surface failures", async () => {
+  await withServer(async (c) => {
+    handler = (body) => {
+      if (op(body) === "AddProductListItem") {
+        assert.deepEqual(body.variables, { listId: "list-1", sku: "SKU1", input: { product: { id: "SKU1" }, quantity: { amount: 1, unit: "pieces" } } });
+        return json({ data: { addProductListItem: { id: "list-1", type: "FAVORITE", productsCount: 2, containsSKU: true } } });
+      }
+      assert.equal(op(body), "DeleteProductListItemBySku");
+      assert.deepEqual(body.variables, { listId: "list-1", sku: "SKU1" });
+      return json({ data: { deleteProductListItemBySku: { id: "list-1", type: "CUSTOMER", productsCount: 1, containsSKU: false } } });
+    };
+    for (const name of ["jumbo_add_product_list_item", "jumbo_remove_product_list_item"]) {
+      const result = await c.callTool({ name, arguments: { list_id: "list-1", sku: "SKU1" } });
+      assert.notEqual(result.isError, true);
+      assert.equal(JSON.parse(textOf(result)).id, "list-1");
+    }
+    handler = () => json({ data: { addProductListItem: null } });
+    const uncertain = await c.callTool({ name: "jumbo_add_product_list_item", arguments: { list_id: "list-1", sku: "SKU1" } });
+    assert.equal(uncertain.isError, true);
+    assert.match(textOf(uncertain), /may have succeeded/);
+    handler = () => json({ data: { deleteProductListItemBySku: { id: "list-1", type: "FAVORITE", productsCount: 1, containsSKU: true } } });
+    const notRemoved = await c.callTool({ name: "jumbo_remove_product_list_item", arguments: { list_id: "list-1", sku: "SKU1" } });
+    assert.equal(notRemoved.isError, true);
+    assert.match(textOf(notRemoved), /still on the list/);
+    calls = [];
+    const invalid = await c.callTool({ name: "jumbo_remove_product_list_item", arguments: { list_id: " ", sku: "SKU1" } });
     assert.equal(invalid.isError, true);
     assert.equal(calls.length, 0);
   });

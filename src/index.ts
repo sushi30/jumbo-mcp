@@ -336,6 +336,22 @@ export function createServer(customClient?: JumboClient): McpServer {
     } catch (error: any) { return toolError(error); }
   });
 
+  server.registerTool("jumbo_add_product_list_item", { title: "Add Jumbo Saved List Product", description: "Add a product by SKU to a favorite or saved customer list. Writes to your Jumbo account.", annotations: { readOnlyHint: false, destructiveHint: false }, inputSchema: z.object({
+    list_id: z.string().trim().min(1).describe("List ID from jumbo_list_product_lists"),
+    sku: z.string().trim().min(1).describe("Product SKU"),
+  }) }, async ({ list_id, sku }) => {
+    try { return { content: [{ type: "text", text: JSON.stringify(await client.addProductListItem(list_id, sku), null, 2) }] }; }
+    catch (error: any) { return toolError(error); }
+  });
+
+  server.registerTool("jumbo_remove_product_list_item", { title: "Remove Jumbo Saved List Product", description: "Remove a product by SKU from a favorite or saved customer list. Writes to your Jumbo account.", annotations: { readOnlyHint: false, destructiveHint: true }, inputSchema: z.object({
+    list_id: z.string().trim().min(1).describe("List ID from jumbo_list_product_lists"),
+    sku: z.string().trim().min(1).describe("Product SKU to remove"),
+  }) }, async ({ list_id, sku }) => {
+    try { return { content: [{ type: "text", text: JSON.stringify(await client.removeProductListItem(list_id, sku), null, 2) }] }; }
+    catch (error: any) { return toolError(error); }
+  });
+
   // Tool: Search Stores
   server.registerTool("jumbo_search_stores", { title: "Search Jumbo Stores", description: "Search nearby Jumbo supermarket stores by city name, address, or geographic coordinates (latitude, longitude). Returns address, distance, opening hours, and facilities.", annotations: { readOnlyHint: true }, inputSchema: z.object({
               query: z
