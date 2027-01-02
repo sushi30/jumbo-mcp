@@ -652,7 +652,8 @@ export function createServer(customClient?: JumboClient): McpServer {
               "Mines recent receipts for purchase frequency, resolves each frequent item to a current " +
               "assortment product, and reports the offer price (was/now), discount, promo type, validity " +
               "window and unit price for everything currently promoted. Read-only: no writes, no basket, " +
-              "no checkout, no order or payment operations. Numeric monetary values are integer EUR cents (100 cents = EUR 1).", annotations: { readOnlyHint: true }, inputSchema: z.object({
+              "no checkout, no order or payment operations. Numeric monetary values are integer EUR cents (100 cents = EUR 1). " +
+              "Caution: account_offers[].euros_discount assumes Jumbo supplies euros; a non-null upstream value has not been verified. Confirm the discount against Jumbo before relying on it.", annotations: { readOnlyHint: true }, inputSchema: z.object({
               days: z
                 .number()
                 .int()
